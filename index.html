@@ -644,6 +644,83 @@
     border-radius: 12px;
   }
 
+  
+  /* Cheatsheet Modal */
+  .cs-modal { max-width: 960px; }
+  .cs-body {
+    padding: 14px 18px 20px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .cs-group-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--purple);
+    padding: 6px 10px;
+    background: var(--purple-soft);
+    border-left: 4px solid var(--purple);
+    border-radius: 6px;
+    margin-bottom: 10px;
+  }
+  .cs-rules {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cs-rule {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    background: var(--surface-2);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .cs-row {
+    font-size: 13.5px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .cs-badge {
+    flex-shrink: 0;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 5px;
+    margin-top: 2px;
+  }
+  .cs-badge.see { background: var(--primary-soft); color: var(--primary); }
+  .cs-badge.find { background: var(--success-bg); color: var(--success); }
+  .cs-badge.avoid { background: var(--danger-bg); color: var(--danger); }
+  .cs-qids {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+  }
+  .cs-qid-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .cs-qid-btn:hover {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
   /* Glossary Modal */
   .modal-backdrop {
     position: fixed;
@@ -729,6 +806,38 @@
   }
   .back-top.show { display: flex; }
 
+  
+  .topbar.collapsed {
+    display: none;
+  }
+  .floating-bar-toggle {
+    position: fixed;
+    top: 10px;
+    right: 12px;
+    z-index: 60;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .floating-bar-toggle:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  .floating-bar-toggle.show {
+    display: inline-flex;
+  }
+
   @media (max-width: 640px) {
     .q-card { padding: 14px; }
     .brand { font-size: 15px; }
@@ -752,8 +861,10 @@
         <button id="modeStudyBtn" class="btn active" title="显示答案与解析（保持在当前题）">📖 背题模式</button>
         <button id="modeQuizBtn" class="btn" title="隐藏答案，点击选项自测（保持在当前题）">✍️ 刷题自测</button>
         <button id="groupSeriesBtn" class="btn" title="把同一考点系列的题目聚在一起复习">🗂️ 按考点分组</button>
+        <button id="cheatsheetBtn" class="btn" title="看到题目关键词，秒找对应正确选项">🧠 题眼速记</button>
         <button id="glossaryBtn" class="btn">📚 术语词典 (<span id="glossCount">0</span>)</button>
         <button id="themeBtn" class="btn" title="切换浅色/深色模式">🌗</button>
+        <button id="collapseBarBtn" class="btn" title="收起顶部工具栏，腾出更多阅读空间">▲ 收起</button>
       </div>
     </div>
 
@@ -781,6 +892,8 @@
   </div>
 </header>
 
+<button id="expandBarBtn" class="floating-bar-toggle" title="展开搜索与筛选工具栏">🔍 工具栏 ▼</button>
+
 <main class="container">
   <div class="status-bar">
     <div id="resultSummary">共显示 <strong>136</strong> / 136 题</div>
@@ -790,6 +903,19 @@
   </div>
   <div id="qList"></div>
 </main>
+
+<div id="cheatsheetModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal cs-modal">
+    <div class="modal-head">
+      <h2>🧠 考前题眼速记：看到题目里有什么 → 选项里找什么</h2>
+      <button id="closeCheatsheet" class="btn btn-sm">✕ 关闭</button>
+    </div>
+    <div class="modal-search">
+      <input id="csSearch" class="search-input" style="padding:8px 12px;" type="text" placeholder="快速搜索考点或关键词（如：PII / 幻觉 / 256 KB / 跨区域 / MCP / 分块 / 流式）..." />
+    </div>
+    <div id="csBody" class="cs-body"></div>
+  </div>
+</div>
 
 <div id="glossaryModal" class="modal-backdrop" role="dialog" aria-modal="true">
   <div class="modal">
@@ -811,6 +937,7 @@ const QUESTIONS = [{"id": 1, "type": "多选·选两项", "stem": "一家公司�
 const GLOSSARY = [{"en": "Amazon Bedrock Guardrails", "zh": "Bedrock 护栏", "qids": [8, 9, 10, 15, 16, 24, 32, 35, 40, 45, 55, 61, 66, 72, 78, 79, 94, 100, 105, 112, 118, 119, 133, 136]}, {"en": "Least Operational Overhead", "zh": "最小操作开销", "qids": [1, 10, 11, 19, 36, 43, 65, 67, 75, 80, 90, 103, 108, 125, 134]}, {"en": "Amazon Bedrock Knowledge Bases", "zh": "Bedrock 知识库", "qids": [19, 43, 46, 64, 73, 75, 77, 90, 98, 108, 111, 113, 129]}, {"en": "AWS Step Functions", "zh": "", "qids": [7, 24, 36, 44, 49, 61, 69, 74, 84, 85, 110, 123]}, {"en": "RAG", "zh": "检索增强生成", "qids": [17, 26, 33, 64, 67, 75, 98, 104, 111, 113, 126, 129]}, {"en": "Amazon Bedrock Prompt Management", "zh": "Bedrock 提示管理", "qids": [30, 38, 55, 79, 99, 100]}, {"en": "AWS CloudTrail", "zh": "", "qids": [38, 40, 101, 102, 115, 121]}, {"en": "Data Residency", "zh": "数据驻留", "qids": [54, 64, 65, 101, 118, 131]}, {"en": "Amazon Bedrock Model Evaluation", "zh": "Bedrock 模型评估", "qids": [70, 81, 99, 109, 125]}, {"en": "Amazon OpenSearch Service", "zh": "", "qids": [27, 67, 88, 117, 124]}, {"en": "AWS AppConfig", "zh": "", "qids": [40, 62, 82, 95, 134]}, {"en": "Provisioned Throughput", "zh": "预置吞吐量", "qids": [6, 21, 84, 107, 114]}, {"en": "Amazon Bedrock Flows", "zh": "Bedrock 工作流", "qids": [30, 55, 94, 108]}, {"en": "Amazon DynamoDB", "zh": "", "qids": [68, 71, 85, 123]}, {"en": "Amazon EventBridge", "zh": "", "qids": [22, 37, 74, 84]}, {"en": "Audit Trail", "zh": "审计跟踪", "qids": [8, 19, 32, 96]}, {"en": "AWS Lambda", "zh": "", "qids": [48, 62, 63, 68]}, {"en": "CloudWatch Anomaly Detection", "zh": "异常检测", "qids": [53, 66, 76, 106]}, {"en": "PII Redaction", "zh": "个人身份信息脱敏", "qids": [10, 36, 72, 133]}, {"en": "Semantic Chunking", "zh": "语义分块", "qids": [41, 126, 128, 129]}, {"en": "Sensitive Information Filters", "zh": "敏感信息过滤器", "qids": [45, 105, 118, 133]}, {"en": "Amazon Bedrock AgentCore", "zh": "", "qids": [7, 37, 127]}, {"en": "Amazon Bedrock Knowledge Base", "zh": "Bedrock 知识库", "qids": [33, 34, 40]}, {"en": "Amazon CloudWatch", "zh": "", "qids": [68, 86, 120]}, {"en": "Amazon Transcribe", "zh": "", "qids": [28, 71, 74]}, {"en": "AWS Lake Formation", "zh": "", "qids": [57, 115, 122]}, {"en": "Denied Topics", "zh": "拒绝主题", "qids": [45, 78, 112]}, {"en": "Hallucination Detection", "zh": "幻觉检测", "qids": [16, 66, 104]}, {"en": "InvokeModelWithResponseStream", "zh": "", "qids": [47, 61, 135]}, {"en": "LLM-as-a-Judge", "zh": "大模型作为评判者", "qids": [15, 51, 104]}, {"en": "Model Invocation Logging", "zh": "模型调用日志", "qids": [66, 112, 121]}, {"en": "Response Streaming", "zh": "响应流式传输", "qids": [3, 47, 60]}, {"en": "A/B Testing", "zh": "A/B 测试", "qids": [63, 127]}, {"en": "Amazon API Gateway", "zh": "", "qids": [37, 63]}, {"en": "Amazon API Gateway HTTP API", "zh": "", "qids": [83, 97]}, {"en": "Amazon Augmented AI (A2I)", "zh": "人工审核工作流服务", "qids": [15, 72]}, {"en": "Amazon Bedrock", "zh": "", "qids": [62, 116]}, {"en": "Amazon Bedrock Agents", "zh": "Bedrock 代理", "qids": [80, 110]}, {"en": "Amazon Bedrock Evaluation", "zh": "Bedrock 评估", "qids": [15, 16]}, {"en": "Amazon Comprehend", "zh": "", "qids": [14, 36]}, {"en": "Amazon OpenSearch Serverless", "zh": "", "qids": [36, 43]}, {"en": "Amazon S3", "zh": "", "qids": [81, 91]}, {"en": "Amazon SQS", "zh": "", "qids": [61, 87]}, {"en": "Amazon Textract", "zh": "", "qids": [71, 72]}, {"en": "ApplyGuardrail API", "zh": "", "qids": [39, 61]}, {"en": "Automated Rollback", "zh": "自动回滚", "qids": [84, 95]}, {"en": "AWS AppConfig Agent", "zh": "", "qids": [63, 134]}, {"en": "AWS CodePipeline", "zh": "", "qids": [5, 13]}, {"en": "AWS X-Ray", "zh": "", "qids": [25, 86]}, {"en": "CI/CD Pipeline", "zh": "持续集成与交付管道", "qids": [42, 59]}, {"en": "Circuit Breaker Pattern", "zh": "熔断器模式", "qids": [3, 123]}, {"en": "CloudWatch Logs Insights", "zh": "日志洞察查询", "qids": [1, 53]}, {"en": "Column-Level Access Control", "zh": "列级访问控制", "qids": [115, 122]}, {"en": "Context Window", "zh": "上下文窗口", "qids": [46, 128]}, {"en": "Contextual Grounding Check", "zh": "上下文依据检查", "qids": [66, 78]}, {"en": "Cost-Effective", "zh": "高性价比", "qids": [31, 130]}, {"en": "Cross-Region Inference (CRI)", "zh": "跨区域推理", "qids": [52, 54]}, {"en": "Cross-Region Inference Profiles", "zh": "跨区域推理配置文件", "qids": [21, 131]}, {"en": "Distributed Tracing", "zh": "分布式链路追踪", "qids": [25, 86]}, {"en": "Dynamic Model Routing", "zh": "动态模型路由", "qids": [63, 130]}, {"en": "Exponential Backoff with Jitter", "zh": "带抖动的指数退避", "qids": [3, 25]}, {"en": "Feature Flags", "zh": "功能标志", "qids": [95, 134]}, {"en": "Hybrid Search", "zh": "混合搜索", "qids": [67, 88]}, {"en": "Inference Profile", "zh": "推理配置文件", "qids": [52, 54]}, {"en": "Lambda Response Streaming", "zh": "Lambda 响应流式传输", "qids": [11, 91]}, {"en": "LF-TBAC", "zh": "基于标签的 Lake Formation 访问控制", "qids": [57, 122]}, {"en": "LLM-as-a-judge", "zh": "大模型作为评判者", "qids": [81, 99]}, {"en": "Low Latency", "zh": "低延迟", "qids": [47, 64]}, {"en": "Metadata Filtering", "zh": "元数据过滤", "qids": [43, 113]}, {"en": "Model Evaluation", "zh": "模型评估", "qids": [8, 26]}, {"en": "ModelId", "zh": "", "qids": [58, 121]}, {"en": "PII", "zh": "个人身份信息", "qids": [112, 122]}, {"en": "PII Masking", "zh": "个人身份信息掩码", "qids": [45, 119]}, {"en": "RetrieveAndGenerate API", "zh": "", "qids": [75, 128]}, {"en": "Semantic Search", "zh": "语义搜索", "qids": [103, 124]}, {"en": "Service Control Policies (SCP)", "zh": "服务控制策略", "qids": [35, 52]}, {"en": "Text-to-SQL", "zh": "自然语言转 SQL", "qids": [9, 32]}, {"en": "Vector Embeddings", "zh": "向量嵌入", "qids": [124, 126]}, {"en": "Vector Similarity Search", "zh": "向量相似度搜索", "qids": [27, 117]}, {"en": "Access Control", "zh": "访问控制", "qids": [12]}, {"en": "AccessDenied", "zh": "访问被拒绝错误", "qids": [70]}, {"en": "acl.json", "zh": "", "qids": [12]}, {"en": "Action Groups", "zh": "操作组", "qids": [80]}, {"en": "Adaptive Retry Strategy", "zh": "自适应重试策略", "qids": [3]}, {"en": "Amazon API Gateway REST API", "zh": "", "qids": [11]}, {"en": "Amazon API Gateway WebSocket API", "zh": "", "qids": [47]}, {"en": "Amazon Aurora PostgreSQL Serverless", "zh": "", "qids": [103]}, {"en": "Amazon Bedrock AgentCore Observability", "zh": "AgentCore 可观察性", "qids": [86]}, {"en": "Amazon Bedrock Agents Trace", "zh": "代理执行跟踪", "qids": [19]}, {"en": "Amazon Bedrock Converse API", "zh": "", "qids": [2]}, {"en": "Amazon Bedrock Cross-Region Inference Profile", "zh": "跨区域推理配置文件", "qids": [64]}, {"en": "Amazon Bedrock Data Automation (BDA)", "zh": "Bedrock 数据自动化", "qids": [71]}, {"en": "Amazon Bedrock Evaluation Jobs", "zh": "Bedrock 评估作业", "qids": [13]}, {"en": "Amazon Bedrock Evaluations", "zh": "Bedrock 评估", "qids": [104]}, {"en": "Amazon Bedrock Intelligent Prompt Routing", "zh": "智能提示路由", "qids": [130]}, {"en": "Amazon Bedrock Model Evaluation Jobs", "zh": "Bedrock 模型评估作业", "qids": [42]}, {"en": "Amazon Bedrock Provisioned Throughput", "zh": "Bedrock 预置吞吐量", "qids": [79]}, {"en": "Amazon Bedrock RAG Evaluation", "zh": "RAG 检索增强评估", "qids": [51]}, {"en": "Amazon Bedrock Reranker", "zh": "Bedrock 重排器", "qids": [88]}, {"en": "Amazon Bedrock Runtime", "zh": "", "qids": [57]}, {"en": "Amazon CloudFront", "zh": "", "qids": [19]}, {"en": "Amazon CloudWatch Application Insights", "zh": "应用洞察监控", "qids": [53]}, {"en": "Amazon CloudWatch Composite Alarms", "zh": "复合告警", "qids": [106]}, {"en": "Amazon CloudWatch Custom Metrics", "zh": "自定义指标", "qids": [48]}, {"en": "Amazon CloudWatch Logs", "zh": "", "qids": [76]}, {"en": "Amazon Cognito", "zh": "", "qids": [83]}, {"en": "Amazon Cognito (OAuth)", "zh": "", "qids": [97]}, {"en": "Amazon Cognito User Groups", "zh": "Cognito 用户组", "qids": [39]}, {"en": "Amazon Comprehend PII Detection", "zh": "个人身份信息检测", "qids": [24]}, {"en": "Amazon DynamoDB On-Demand", "zh": "DynamoDB 按需容量模式", "qids": [56]}, {"en": "Amazon EventBridge Scheduled Rules", "zh": "定时计划规则", "qids": [48]}, {"en": "Amazon Kendra", "zh": "", "qids": [127]}, {"en": "Amazon Macie", "zh": "", "qids": [101]}, {"en": "Amazon MemoryDB", "zh": "", "qids": [20]}, {"en": "Amazon Neptune Analytics", "zh": "", "qids": [90]}, {"en": "Amazon Q Business Index", "zh": "Q Business 索引", "qids": [132]}, {"en": "Amazon Q Developer Customizations", "zh": "Q Developer 自定义微调", "qids": [29]}, {"en": "Amazon Q Developer Pro", "zh": "", "qids": [29]}, {"en": "Amazon Quick Suite", "zh": "", "qids": [12]}, {"en": "Amazon RDS", "zh": "", "qids": [9]}, {"en": "Amazon RDS Data API", "zh": "", "qids": [32]}, {"en": "Amazon Rekognition", "zh": "", "qids": [24]}, {"en": "Amazon Rerank", "zh": "重排模型", "qids": [34]}, {"en": "Amazon Route 53 Health Checks", "zh": "Route 53 健康检查", "qids": [18]}, {"en": "Amazon S3 Object Lock", "zh": "S3 对象锁定", "qids": [101]}, {"en": "Amazon S3 Object Tagging", "zh": "S3 对象标签", "qids": [72]}, {"en": "Amazon S3 URI", "zh": "", "qids": [92]}, {"en": "Amazon S3 Versioning", "zh": "S3 版本控制", "qids": [71]}, {"en": "Amazon SageMaker AI Real-Time Endpoint", "zh": "SageMaker 实时推理端点", "qids": [60]}, {"en": "Amazon SageMaker Clarify", "zh": "", "qids": [120]}, {"en": "Amazon SageMaker Neo", "zh": "", "qids": [114]}, {"en": "Amazon SageMaker Pipelines", "zh": "", "qids": [22]}, {"en": "Amazon SageMaker Processing", "zh": "", "qids": [28]}, {"en": "Amazon SNS", "zh": "", "qids": [106]}, {"en": "Amazon Titan Embeddings", "zh": "", "qids": [103]}, {"en": "Amazon Titan Text Embeddings", "zh": "", "qids": [41]}, {"en": "Amazon Transcribe Streaming", "zh": "实时流式语音转录", "qids": [135]}, {"en": "Anonymized Dataset", "zh": "匿名化数据集", "qids": [26]}, {"en": "Anthropic Claude Messages API", "zh": "", "qids": [98]}, {"en": "aoss:APIAccessAll", "zh": "", "qids": [50]}, {"en": "API Gateway WebSocket API", "zh": "", "qids": [135]}, {"en": "AppConfig Agent Lambda Extension", "zh": "AppConfig Lambda 扩展", "qids": [95]}, {"en": "Approximate k-NN", "zh": "近似最近邻搜索", "qids": [27]}, {"en": "Asynchronous Processing", "zh": "异步处理", "qids": [87]}, {"en": "Auditable Metadata", "zh": "可审计元数据", "qids": [89]}, {"en": "Auto-scaling", "zh": "自动扩缩容", "qids": [6]}, {"en": "Automated Evaluation", "zh": "自动化评估", "qids": [93]}, {"en": "AWS Amplify AI Kit", "zh": "", "qids": [73]}, {"en": "AWS AppSync", "zh": "", "qids": [73]}, {"en": "AWS AppSync GraphQL Subscriptions", "zh": "GraphQL 实时订阅", "qids": [71]}, {"en": "AWS CDK", "zh": "", "qids": [5]}, {"en": "AWS CloudFormation", "zh": "", "qids": [59]}, {"en": "AWS CloudTrail Lake", "zh": "", "qids": [58]}, {"en": "AWS Fargate", "zh": "", "qids": [87]}, {"en": "AWS Glue Crawler", "zh": "Glue 爬网程序", "qids": [89]}, {"en": "AWS Glue Data Catalog", "zh": "Glue 数据目录", "qids": [102]}, {"en": "AWS Glue Data Quality", "zh": "Glue 数据质量检查", "qids": [89]}, {"en": "AWS Glue ETL", "zh": "", "qids": [89]}, {"en": "AWS IAM Identity Center", "zh": "", "qids": [12]}, {"en": "AWS Organizations", "zh": "", "qids": [35]}, {"en": "AWS Outposts", "zh": "", "qids": [65]}, {"en": "AWS PrivateLink", "zh": "", "qids": [121]}, {"en": "AWS PrivateLink / VPC Endpoint", "zh": "VPC 私有终端节点", "qids": [52]}, {"en": "AWS Step Functions 256 KB Quota", "zh": "Step Functions 256 KB 载荷限制", "qids": [92]}, {"en": "AWS Step Functions Map State", "zh": "Map 并行映射状态", "qids": [82]}, {"en": "AWS Step Functions Standard Workflows", "zh": "标准工作流", "qids": [56]}, {"en": "AWS STS AssumeRole", "zh": "临时角色扮演", "qids": [96]}, {"en": "AWS Wavelength", "zh": "", "qids": [65]}, {"en": "AWS Well-Architected Generative AI Lens", "zh": "生成式 AI 架构完善透镜", "qids": [59]}, {"en": "Batch Inference", "zh": "批量推理", "qids": [21]}, {"en": "Bedrock InvokeModel", "zh": "", "qids": [44]}, {"en": "bedrock:GuardrailIdentifier", "zh": "", "qids": [61]}, {"en": "bedrock:InvokeAgent", "zh": "", "qids": [50]}, {"en": "BERTScore", "zh": "", "qids": [125]}, {"en": "BLOCK Action", "zh": "阻止操作", "qids": [35]}, {"en": "Breakpoint Percentile Threshold", "zh": "断点百分位阈值", "qids": [128]}, {"en": "Buffer Size", "zh": "缓冲区大小", "qids": [128]}, {"en": "Built-in Citations", "zh": "内置引用来源", "qids": [75]}, {"en": "Canary Deployment", "zh": "金丝雀部署", "qids": [84]}, {"en": "Chunking Strategies", "zh": "分块策略", "qids": [51]}, {"en": "Chunking Strategy", "zh": "分块策略", "qids": [111]}, {"en": "CI/CD Integration", "zh": "持续集成与交付集成", "qids": [99]}, {"en": "Claim-check Pattern", "zh": "认领检查模式", "qids": [92]}, {"en": "CloudFormation Guard", "zh": "模板合规校验工具", "qids": [59]}, {"en": "CloudFormation StackSets", "zh": "跨账户/跨区域堆栈集", "qids": [35]}, {"en": "CloudWatch Alarms", "zh": "CloudWatch 告警", "qids": [1]}, {"en": "CloudWatch Logs", "zh": "", "qids": [136]}, {"en": "Collaborator Agents", "zh": "协作代理", "qids": [17]}, {"en": "Column-Level Access", "zh": "列级访问控制", "qids": [57]}, {"en": "Concurrency", "zh": "并发度", "qids": [49]}, {"en": "Consistent Authentication", "zh": "一致的身份验证", "qids": [2]}, {"en": "Consistent Peak Performance", "zh": "稳定的峰值性能", "qids": [77]}, {"en": "Content Filters", "zh": "内容过滤器", "qids": [94]}, {"en": "Context Length Exceeded", "zh": "超出上下文长度限制", "qids": [111]}, {"en": "Continuous Retraining", "zh": "持续重训练", "qids": [22]}, {"en": "CORS", "zh": "跨域资源共享", "qids": [125]}, {"en": "Cost Allocation", "zh": "成本分摊", "qids": [68]}, {"en": "CreateProvisionedModelThroughput", "zh": "", "qids": [107]}, {"en": "Cross-Account Access", "zh": "跨账户访问", "qids": [122]}, {"en": "Cross-Account IAM Role", "zh": "跨账户 IAM 角色", "qids": [96]}, {"en": "Cross-Encoder", "zh": "交叉编码器", "qids": [46]}, {"en": "Cross-Region Failover", "zh": "跨区域故障转移", "qids": [136]}, {"en": "Cross-Region Inference", "zh": "跨区域推理", "qids": [23]}, {"en": "Custom Model Import", "zh": "自定义模型导入", "qids": [9]}, {"en": "Custom Prompt Dataset", "zh": "自定义提示数据集", "qids": [13]}, {"en": "Custom Text Chunking", "zh": "自定义文本分块", "qids": [89]}, {"en": "Data Accessor", "zh": "数据访问器", "qids": [132]}, {"en": "Data Governance", "zh": "数据治理", "qids": [132]}, {"en": "Data Lineage / Traceability", "zh": "数据血缘与可追溯性", "qids": [102]}, {"en": "Data Privacy", "zh": "数据隐私", "qids": [26]}, {"en": "Data Retention", "zh": "数据保留", "qids": [105]}, {"en": "Data Sovereignty", "zh": "数据主权", "qids": [18]}, {"en": "Data Standardization", "zh": "数据标准化", "qids": [10]}, {"en": "Decoupled Architecture", "zh": "解耦架构", "qids": [87]}, {"en": "Deployment Stages", "zh": "部署阶段", "qids": [5]}, {"en": "Detect Action", "zh": "仅检测（不拦截）操作", "qids": [55]}, {"en": "Direct Data Ingestion (Custom Data Source)", "zh": "直接数据摄取（自定义数据源）", "qids": [77]}, {"en": "Dynamic Baseline", "zh": "动态基线", "qids": [76]}, {"en": "Dynamic Batching", "zh": "动态批处理", "qids": [60]}, {"en": "DynamoDB TTL", "zh": "DynamoDB 生存时间自动过期", "qids": [8]}, {"en": "Edge Deployment", "zh": "边缘部署", "qids": [114]}, {"en": "Embedded Metric Format (EMF)", "zh": "嵌入式指标格式", "qids": [53]}, {"en": "End-to-End Latency", "zh": "端到端延迟", "qids": [6]}, {"en": "Express Workflows", "zh": "快速工作流", "qids": [44]}, {"en": "Fairness & Bias Evaluation", "zh": "公平性与偏差评估", "qids": [120]}, {"en": "Fallback & Execution History", "zh": "回退与执行历史", "qids": [69]}, {"en": "Fallback Processing Path", "zh": "回退处理路径", "qids": [123]}, {"en": "False Positives", "zh": "误报", "qids": [45]}, {"en": "Feature Flags / Dynamic Configuration", "zh": "功能标志与动态配置", "qids": [62]}, {"en": "Few-shot Prompting", "zh": "少样本提示", "qids": [10]}, {"en": "Flat Algorithm (Exact k-NN)", "zh": "扁平精确最近邻算法", "qids": [20]}, {"en": "FoundationModel.fromFoundationModelId()", "zh": "", "qids": [5]}, {"en": "Frame-Transcript Pairs", "zh": "视频帧-转录文本对", "qids": [28]}, {"en": "Generator Model", "zh": "生成模型", "qids": [81]}, {"en": "Geographic Cross-Region Inference (CRIS)", "zh": "地理限定跨区域推理", "qids": [18]}, {"en": "Global Inference Profile", "zh": "全局推理配置文件", "qids": [18]}, {"en": "Graceful Degradation", "zh": "优雅降级", "qids": [110]}, {"en": "GraphRAG", "zh": "图谱检索增强生成", "qids": [90]}, {"en": "Grounding Score Threshold", "zh": "依据评分阈值", "qids": [78]}, {"en": "Guardrail Profiles", "zh": "护栏配置文件", "qids": [136]}, {"en": "GuardrailIdentifier", "zh": "", "qids": [58]}, {"en": "Hallucination Mitigation", "zh": "幻觉缓解", "qids": [33]}, {"en": "Hallucination Reduction", "zh": "减少幻觉", "qids": [129]}, {"en": "Hallucination Thresholds", "zh": "幻觉阈值", "qids": [42]}, {"en": "High Availability", "zh": "高可用性", "qids": [18]}, {"en": "High Concurrency", "zh": "高并发", "qids": [63]}, {"en": "High Scale", "zh": "大规模扩展", "qids": [124]}, {"en": "Highest Operational Efficiency", "zh": "最高运营效率", "qids": [110]}, {"en": "HNSW", "zh": "", "qids": [20]}, {"en": "Horizontal Scaling", "zh": "水平扩展", "qids": [20]}, {"en": "Human Reviewers", "zh": "人工审核员", "qids": [13]}, {"en": "Human-in-the-loop", "zh": "人工介入循环", "qids": [85]}, {"en": "Human-in-the-Loop (HITL)", "zh": "人工介入循环", "qids": [7]}, {"en": "Hybrid Cloud", "zh": "混合云", "qids": [65]}, {"en": "Hybrid Deployment", "zh": "混合部署", "qids": [114]}, {"en": "Hybrid Evaluation System", "zh": "混合评估系统", "qids": [104]}, {"en": "Hybrid Routing", "zh": "混合路由", "qids": [69]}, {"en": "IAM ABAC", "zh": "基于属性的访问控制", "qids": [58]}, {"en": "IAM Policies", "zh": "IAM 策略", "qids": [38]}, {"en": "IAM Roles", "zh": "IAM 角色", "qids": [2]}, {"en": "IAM Service Role", "zh": "IAM 服务角色", "qids": [70]}, {"en": "Inference Temperature", "zh": "推理温度参数", "qids": [94]}, {"en": "InputTokenCount / OutputTokenCount", "zh": "输入/输出令牌计数指标", "qids": [76]}, {"en": "Insults Filter", "zh": "侮辱性内容过滤器", "qids": [55]}, {"en": "Interface VPC Endpoint (AWS PrivateLink)", "zh": "接口型 VPC 终端节点", "qids": [57]}, {"en": "Intrinsic Functions", "zh": "内置函数", "qids": [44]}, {"en": "Invocation Logging", "zh": "模型调用日志", "qids": [23]}, {"en": "InvocationThrottles", "zh": "调用限流指标", "qids": [23]}, {"en": "InvokeModel API", "zh": "", "qids": [69]}, {"en": "Isolated Knowledge Bases", "zh": "隔离知识库", "qids": [17]}, {"en": "ISV Integration", "zh": "独立软件供应商集成", "qids": [132]}, {"en": "IVFFlat", "zh": "", "qids": [20]}, {"en": "JSON Schema Validation", "zh": "JSON 模式校验", "qids": [134]}, {"en": "JSONata", "zh": "", "qids": [69]}, {"en": "JSONL", "zh": "", "qids": [81]}, {"en": "k-NN Search", "zh": "k 近邻搜索", "qids": [124]}, {"en": "Keyword Search", "zh": "关键词搜索", "qids": [88]}, {"en": "Knowledge Bases (RAG)", "zh": "知识库（检索增强生成）", "qids": [80]}, {"en": "Lambda Function URL (SigV4)", "zh": "Lambda 函数 URL（SigV4 签名）", "qids": [97]}, {"en": "Lambda Timeout", "zh": "Lambda 超时限制", "qids": [91]}, {"en": "Latency Optimization", "zh": "延迟优化", "qids": [49]}, {"en": "Latency-Optimized Inference", "zh": "延迟优化推理", "qids": [31]}, {"en": "Layered Content Filtering", "zh": "分层内容过滤", "qids": [14]}, {"en": "Least Custom Development Effort", "zh": "最少自定义开发工作量", "qids": [120]}, {"en": "Least Implementation Effort", "zh": "最少实施工作量", "qids": [130]}, {"en": "Least Maintenance Overhead", "zh": "最少维护开销", "qids": [100]}, {"en": "Least Operational Complexity", "zh": "最低运维复杂度", "qids": [109]}, {"en": "Least Operational Effort", "zh": "最少运维工作量", "qids": [119]}, {"en": "Least Privilege", "zh": "最小权限原则", "qids": [54]}, {"en": "LF-Tag (LF-TBAC)", "zh": "Lake Formation 标签访问控制", "qids": [115]}, {"en": "Linear Deployment Strategy", "zh": "线性渐进部署策略", "qids": [95]}, {"en": "LLMOps", "zh": "大模型运维", "qids": [93]}, {"en": "Low Latency (< 3s)", "zh": "低延迟（< 3 秒）", "qids": [98]}, {"en": "Low Latency (<1s)", "zh": "低延迟（< 1 秒）", "qids": [135]}, {"en": "Low-latency Model", "zh": "低延迟模型", "qids": [6]}, {"en": "Mask / Block Mode", "zh": "掩码 / 阻止模式", "qids": [118]}, {"en": "MCP (Model Context Protocol)", "zh": "模型上下文协议", "qids": [7]}, {"en": "MCP Server on AWS Lambda", "zh": "基于 Lambda 的 MCP 服务器", "qids": [97]}, {"en": "Memory Circuit Breakers", "zh": "内存熔断器", "qids": [117]}, {"en": "Metadata Framework", "zh": "元数据框架", "qids": [4]}, {"en": "Metadata Tagging", "zh": "元数据标记", "qids": [102]}, {"en": "Metric Filters", "zh": "日志指标过滤器", "qids": [76]}, {"en": "Minimal Architecture Changes", "zh": "最少架构改动", "qids": [113]}, {"en": "Minimize Operational Complexity", "zh": "最小化运维复杂度", "qids": [131]}, {"en": "MLOps", "zh": "机器学习运维", "qids": [22]}, {"en": "Model Behavior Drift", "zh": "模型行为漂移", "qids": [8]}, {"en": "Model Cascading", "zh": "模型级联", "qids": [87]}, {"en": "Model Context Protocol (MCP)", "zh": "模型上下文协议", "qids": [83]}, {"en": "Model Preloading", "zh": "模型预加载", "qids": [60]}, {"en": "Model Responses", "zh": "模型响应", "qids": [94]}, {"en": "Model-Specific Tokenizer", "zh": "模型专用分词器", "qids": [68]}, {"en": "modelId", "zh": "", "qids": [107]}, {"en": "Modular Growth", "zh": "模块化扩展", "qids": [7]}, {"en": "Monthly Compute Budget", "zh": "月度计算预算", "qids": [6]}, {"en": "Multi-Account Isolation", "zh": "多账户隔离", "qids": [77]}, {"en": "Multi-agent Architecture", "zh": "多代理架构", "qids": [17]}, {"en": "Multi-environment CI/CD", "zh": "多环境持续集成与交付", "qids": [5]}, {"en": "Multi-hop Relationships", "zh": "多跳关联关系", "qids": [90]}, {"en": "Multi-Node Architecture", "zh": "多节点架构", "qids": [117]}, {"en": "Multi-turn Conversation Context", "zh": "多轮对话上下文", "qids": [2]}, {"en": "Multilingual Consistency", "zh": "多语言一致性", "qids": [42]}, {"en": "Multilingual Retrieval", "zh": "多语言检索", "qids": [41]}, {"en": "Multimodal Analysis", "zh": "多模态分析", "qids": [28]}, {"en": "Multimodal Data Preprocessing", "zh": "多模态数据预处理", "qids": [40]}, {"en": "Natural Language Intent Classification", "zh": "自然语言意图分类", "qids": [17]}, {"en": "Near Real-Time", "zh": "近实时", "qids": [77]}, {"en": "No Custom Instrumentation", "zh": "无需自定义埋点", "qids": [86]}, {"en": "OAuth 2.1", "zh": "", "qids": [83]}, {"en": "Observability", "zh": "可观察性", "qids": [1]}, {"en": "On-Demand Pricing", "zh": "按需计费", "qids": [23]}, {"en": "OpenSearch Serverless Data Access Policy", "zh": "OpenSearch 无服务器数据访问策略", "qids": [50]}, {"en": "Output Consistency", "zh": "输出一致性", "qids": [79]}, {"en": "Output Filtering", "zh": "输出过滤", "qids": [133]}, {"en": "Output Indicators", "zh": "输出指标", "qids": [116]}, {"en": "Parallel Processing", "zh": "并行处理", "qids": [14]}, {"en": "Parallel State", "zh": "并行状态", "qids": [49]}, {"en": "Parameterized Variables", "zh": "参数化变量", "qids": [30]}, {"en": "Partial Results", "zh": "部分中间结果", "qids": [135]}, {"en": "Pattern-Based Resource Rules", "zh": "基于模式的资源规则", "qids": [50]}, {"en": "Performance Configuration", "zh": "性能配置", "qids": [31]}, {"en": "PerformanceConfigLatency", "zh": "", "qids": [33]}, {"en": "pgvector", "zh": "", "qids": [103]}, {"en": "PII Entity Redaction", "zh": "个人身份信息实体脱敏", "qids": [14]}, {"en": "Policy as Code", "zh": "策略即代码", "qids": [59]}, {"en": "Precision@k", "zh": "", "qids": [51]}, {"en": "Proactive Alerting", "zh": "主动告警", "qids": [68]}, {"en": "Prompt Attack Filter", "zh": "提示攻击过滤器", "qids": [136]}, {"en": "Prompt Caching", "zh": "提示缓存", "qids": [31]}, {"en": "Prompt Construction", "zh": "提示词构建", "qids": [74]}, {"en": "Prompt Engineering", "zh": "提示工程", "qids": [116]}, {"en": "Prompt Flow Versioning", "zh": "提示流版本控制", "qids": [82]}, {"en": "Prompt Parameterization", "zh": "提示参数化", "qids": [38]}, {"en": "Prompt Safety Classification", "zh": "提示安全分类", "qids": [14]}, {"en": "Prompt Variants", "zh": "提示变体", "qids": [100]}, {"en": "Prompt Version Control", "zh": "提示版本控制", "qids": [93]}, {"en": "Proof of Concept (POC)", "zh": "概念验证", "qids": [26]}, {"en": "Protected Health Information (PHI)", "zh": "受保护健康信息", "qids": [105]}, {"en": "Provisioned Model ARN", "zh": "预置模型 ARN", "qids": [107]}, {"en": "Quality Gate", "zh": "质量门禁", "qids": [13]}, {"en": "Quantifiable Metrics", "zh": "可量化指标", "qids": [93]}, {"en": "Query Decomposition", "zh": "查询分解", "qids": [108]}, {"en": "RAG Citations", "zh": "RAG 引用来源", "qids": [19]}, {"en": "Real World Knowledge (RWK)", "zh": "现实世界知识", "qids": [125]}, {"en": "Reference Dataset", "zh": "参考数据集", "qids": [16]}, {"en": "Regional Data Residency", "zh": "区域数据驻留", "qids": [72]}, {"en": "Regression Testing", "zh": "回归测试", "qids": [48]}, {"en": "Regulatory Retention (10 Years)", "zh": "合规保留（10 年）", "qids": [91]}, {"en": "Reranking", "zh": "重排", "qids": [46]}, {"en": "Reranking Configuration", "zh": "重排配置", "qids": [34]}, {"en": "Resolver Timeout (30s)", "zh": "解析器 30 秒超时限制", "qids": [73]}, {"en": "Responsible AI", "zh": "负责任的 AI", "qids": [8]}, {"en": "ResultPath", "zh": "", "qids": [92]}, {"en": "ResultSelector", "zh": "", "qids": [92]}, {"en": "Retrieval Relevance", "zh": "检索相关性", "qids": [126]}, {"en": "Retrieve and Generate", "zh": "检索并生成", "qids": [51]}, {"en": "RetrieveAndGenerateStream", "zh": "", "qids": [34]}, {"en": "Retry and Catch", "zh": "重试与异常捕获", "qids": [110]}, {"en": "Retry Logic", "zh": "重试逻辑", "qids": [11]}, {"en": "Rollback", "zh": "回滚", "qids": [82]}, {"en": "S3 Event Notifications", "zh": "S3 事件通知", "qids": [74]}, {"en": "S3 Lifecycle Configuration", "zh": "S3 生命周期配置", "qids": [39]}, {"en": "S3 Object Lock (WORM)", "zh": "S3 对象锁定（一次写入多次读取）", "qids": [127]}, {"en": "S3 Object Tagging", "zh": "S3 对象标签", "qids": [4]}, {"en": "S3 Prefix", "zh": "S3 路径前缀", "qids": [12]}, {"en": "S3 Server Access Logging", "zh": "S3 服务器访问日志", "qids": [58]}, {"en": "S3 System-defined Metadata", "zh": "S3 系统定义元数据", "qids": [4]}, {"en": "S3 User-defined Metadata", "zh": "S3 用户定义元数据", "qids": [4]}, {"en": "SageMaker Model Monitor", "zh": "模型监控", "qids": [127]}, {"en": "SAML Federation", "zh": "SAML 联合身份认证", "qids": [121]}, {"en": "Scheduled Knowledge Base Sync", "zh": "定时知识库同步", "qids": [39]}, {"en": "SDK Integrations", "zh": "SDK 集成", "qids": [44]}, {"en": "Secret Drift", "zh": "密钥漂移", "qids": [82]}, {"en": "Semantic Boundaries", "zh": "语义边界", "qids": [126]}, {"en": "Semantic Caching", "zh": "语义缓存", "qids": [27]}, {"en": "Semantic Dilution", "zh": "语义稀释", "qids": [108]}, {"en": "Semantic Drift", "zh": "语义漂移", "qids": [109]}, {"en": "Semantic Inconsistency", "zh": "语义不一致", "qids": [16]}, {"en": "Semantic Similarity", "zh": "语义相似度", "qids": [109]}, {"en": "SendTaskSuccess", "zh": "", "qids": [85]}, {"en": "Sensitive Information Policy", "zh": "敏感信息策略", "qids": [112]}, {"en": "Server-Side Encryption", "zh": "服务器端加密", "qids": [56]}, {"en": "Service Control Policy (SCP)", "zh": "服务控制策略", "qids": [54]}, {"en": "Service Principal (bedrock.amazonaws.com)", "zh": "服务主体", "qids": [70]}, {"en": "Service Quotas", "zh": "服务配额", "qids": [131]}, {"en": "Session Tags", "zh": "会话标签", "qids": [96]}, {"en": "Session-Aware Reasoning", "zh": "会话感知推理", "qids": [37]}, {"en": "Source Attribution (Citations)", "zh": "来源归属与引用", "qids": [98]}, {"en": "SQL Parsing Library", "zh": "SQL 解析库", "qids": [32]}, {"en": "SQL Validation", "zh": "SQL 校验", "qids": [9]}, {"en": "Standard Retry Mode", "zh": "标准重试模式", "qids": [25]}, {"en": "Strands Agents SDK", "zh": "", "qids": [7]}, {"en": "Streamable HTTP", "zh": "流式 HTTP 传输", "qids": [97]}, {"en": "Streamable HTTP Transport", "zh": "流式 HTTP 传输", "qids": [83]}, {"en": "Streaming Responses", "zh": "流式响应", "qids": [73]}, {"en": "Structured Output", "zh": "结构化输出", "qids": [74]}, {"en": "Sub-100ms Inference", "zh": "百毫秒内推理", "qids": [65]}, {"en": "Sub-Second Latency", "zh": "亚秒级延迟", "qids": [79]}, {"en": "Supervisor Agent", "zh": "主管代理", "qids": [17]}, {"en": "Targeted Human Review", "zh": "定向人工审核", "qids": [15]}, {"en": "Temporal Synchronization", "zh": "时间同步", "qids": [28]}, {"en": "Test Suite", "zh": "测试套件", "qids": [93]}, {"en": "Throughput Bottleneck", "zh": "吞吐量瓶颈", "qids": [21]}, {"en": "Time to First Token (TTFT)", "zh": "首令牌时间", "qids": [60]}, {"en": "Time-to-First-Byte (TTFB)", "zh": "首字节时间", "qids": [91]}, {"en": "Token Consumption", "zh": "令牌消耗", "qids": [1]}, {"en": "Token Limits", "zh": "令牌限制", "qids": [11]}, {"en": "Toxicity Detection", "zh": "毒性内容检测", "qids": [14]}, {"en": "Trace Events", "zh": "跟踪事件", "qids": [80]}, {"en": "Transient Service Errors", "zh": "瞬态服务错误", "qids": [3]}, {"en": "Trust Policy", "zh": "信任策略", "qids": [70]}, {"en": "Unified Observability", "zh": "统一可观察性", "qids": [106]}, {"en": "User Identity Context", "zh": "用户身份上下文", "qids": [96]}, {"en": "Validation & Rollback", "zh": "验证与回滚", "qids": [62]}, {"en": "Validation Workflow", "zh": "验证工作流", "qids": [9]}, {"en": "Vector Dimensions", "zh": "向量维度", "qids": [41]}, {"en": "Vector Search", "zh": "向量搜索", "qids": [88]}, {"en": "Vector Similarity + Keyword Matching (BM25)", "zh": "向量相似度 + 关键词匹配（BM25）", "qids": [67]}, {"en": "Version Control", "zh": "版本控制", "qids": [30]}, {"en": "Wait for Callback", "zh": "等待回调模式", "qids": [56]}, {"en": "waitForTaskToken", "zh": "", "qids": [85]}, {"en": "Word Filters", "zh": "词过滤器", "qids": [78]}, {"en": "X-Ray Annotations", "zh": "X-Ray 注解", "qids": [25]}, {"en": "Zero Project-Level Modifications", "zh": "零项目级代码改动", "qids": [29]}, {"en": "Zero-Shot Chain-of-Thought (CoT)", "zh": "零样本思维链", "qids": [129]}, {"en": "Zero-touch Promotion", "zh": "零人工干预发布晋级", "qids": [99]}];
 const SERIES = [{"id": "rag", "name": "RAG、知识库与向量检索", "short": "RAG 与知识库", "desc": "Knowledge Bases · OpenSearch · pgvector · Chunking · Hybrid Search · Rerank · GraphRAG", "count": 24}, {"id": "guardrails", "name": "Guardrails 护栏与内容安全合规", "short": "Guardrails 安全", "desc": "Bedrock Guardrails · PII/PHI 脱敏 · 提示注入 · 拒绝主题 · 上下文依据 · 数据驻留", "count": 30}, {"id": "agents", "name": "Agents 代理、MCP 与工作流编排", "short": "Agents / 编排", "desc": "Bedrock Agents · AgentCore · MCP 协议 · Step Functions · HITL 人工介入 · Bedrock Flows", "count": 19}, {"id": "eval", "name": "模型评估、幻觉检测与 CI/CD", "short": "评估与 CI/CD", "desc": "Model Evaluation · LLM-as-a-Judge · Clarify · 语义漂移 · CDK / CodePipeline / 金丝雀发布", "count": 18}, {"id": "perf", "name": "低延迟、流式响应与吞吐扩展", "short": "低延迟与流式", "desc": "Provisioned Throughput · 跨区域推理 · Response Streaming · WebSocket · 重试策略 · 边缘部署", "count": 16}, {"id": "prompt", "name": "Prompt 提示工程、管理与路由", "short": "Prompt 与路由", "desc": "Prompt Management · Prompt Caching · 智能提示路由 · AppConfig 功能标志 · 结构化输出", "count": 9}, {"id": "obs", "name": "可观察性、监控告警与成本优化", "short": "监控与成本", "desc": "CloudWatch Logs/Metrics/Alarms · 异常检测 · X-Ray · 调用日志 · Token 成本分摊", "count": 9}, {"id": "data", "name": "数据治理、多模态处理与权限网络", "short": "数据治理与权限", "desc": "IAM/STS/SCP · Lake Formation · PrivateLink · Glue · BDA/Textract/Transcribe · S3 元数据", "count": 11}];
 const SERIES_MAP = Object.fromEntries(SERIES.map(s => [s.id, s]));
+const CHEATSHEET = [{"series": "rag", "seriesName": "一、RAG、知识库与向量检索", "rules": [{"see": "固定长度分块导致语义断裂 / 法律条款或章节被截断 / 超出上下文窗口", "find": "Semantic Chunking（语义分块，按语义边界/段落分块；或配 Breakpoint Percentile Threshold=95 + Buffer Size）", "avoid": "不要只加大固定 Token 数或一味换更大上下文模型", "qids": [111, 126, 128, 129]}, {"see": "同时需要「语义相似度 + 精确关键词/型号/编号匹配」", "find": "Hybrid Search（混合搜索：Vector Similarity + BM25 Keyword Search，如 OpenSearch Service）", "avoid": "不要选纯向量搜索或纯关键词搜索", "qids": [67, 88]}, {"see": "检索结果很多但最相关的排在后面 / 需要提升 Top-K 检索精准度与排序质量", "find": "Reranking（Amazon Bedrock Reranker / Amazon Rerank / Cross-Encoder 重排）", "avoid": "不要选简单增加 Top-K 塞爆上下文窗口", "qids": [34, 46, 88]}, {"see": "多跳关联推理（Multi-hop）/ 实体之间复杂关系网（非孤立文档块）", "find": "GraphRAG + Amazon Bedrock Knowledge Bases + Amazon Neptune Analytics", "avoid": "普通扁平向量库难以做多跳图关系遍历", "qids": [90]}, {"see": "复杂多部分查询导致检索语义稀释（Semantic Dilution）", "find": "Query Decomposition（在 Bedrock Knowledge Bases 中启用查询分解）", "avoid": "不要把整段复杂复合问题直接原样做单次向量检索", "qids": [108]}, {"see": "必须返回可追溯的「来源引用（Citations）」且最小操作开销", "find": "Amazon Bedrock Knowledge Bases + RetrieveAndGenerate / RetrieveAndGenerateStream API（内置 Built-in Citations）", "avoid": "不要自己写代码手动拼接引用", "qids": [19, 75, 98]}, {"see": "按部门/角色/文档属性过滤检索结果，且要求「最少架构改动」", "find": "Metadata Filtering（元数据过滤，索引 S3 元数据/JSON 属性），而非拆成几十个独立知识库", "avoid": "不要选为每个部门重复建存储桶或手动后过滤", "qids": [43, 113]}, {"see": "已有 Aurora PostgreSQL 想最少开销加语义搜索 / 要大规模高精度 k-NN / 亚毫秒内存级精确 k-NN", "find": "已有 PG → Aurora PostgreSQL + pgvector；大规模向量 → OpenSearch Service（配 Memory Circuit Breakers 防 OOM）；内存级极速 → Amazon MemoryDB（Flat/HNSW）", "avoid": "不要为了向量检索强行引入无关数据库", "qids": [20, 27, 103, 117, 124]}, {"see": "大量用户重复问意思相近的问题，要省成本、降延迟", "find": "Semantic Caching（语义缓存，如 OpenSearch / Redis 向量近似匹配缓存历史答案）", "avoid": "普通字符串精确缓存无法命中“意思相同但措辞不同”的提问", "qids": [27]}]}, {"series": "guardrails", "seriesName": "二、Guardrails 护栏与内容安全合规", "rules": [{"see": "拦截/脱敏 PII（个人身份信息）或 PHI（医疗健康信息），最小开发开销", "find": "Amazon Bedrock Guardrails → Sensitive Information Filters（敏感信息过滤器：Mask/Anonymize 掩码或 Block 阻止模式）", "avoid": "不要手写正则或自训模型来过滤常见 PII", "qids": [10, 45, 105, 112, 118, 119, 133]}, {"see": "防止提示词注入攻击（Prompt Injection）+ 跨区域高可用护栏", "find": "Bedrock Guardrails Content Filters（Prompt Attack 设为 High）+ Guardrail Profiles（跨区域护栏配置文件）+ CloudWatch Logs 审计", "avoid": "AWS WAF 无法理解深层语义提示注入，且 Bedrock 无“跨区域护栏复制”功能", "qids": [136]}, {"see": "禁止讨论特定业务话题 / 禁用特定词汇 / 检测回答是否脱离上下文（防幻觉）", "find": "Denied Topics（拒绝主题）+ Word Filters（词过滤器）+ Contextual Grounding Check（上下文依据检查 + Grounding Score Threshold）", "avoid": "单靠 Prompt 叮嘱“不要瞎编”无法提供可审计的硬性拦截", "qids": [66, 78]}, {"see": "流式输出（Streaming）或独立校验用户输入/输出，甚至先检测不拦截（灰度观察）", "find": "ApplyGuardrail API（可独立于模型调用校验）；只记录不拦截选 Detect Action，严格拦截选 BLOCK Action", "avoid": "不要等到整段流式响应全部生成完才返回用户（破坏 TTFT）", "qids": [39, 55, 61]}, {"see": "组织级/多账户强制所有 Bedrock 调用必须挂载 Guardrail（防绕过）", "find": "AWS Organizations SCP（Service Control Policy，限制条件键 bedrock:GuardrailIdentifier）+ CloudFormation StackSets 统一分发", "avoid": "仅靠单个账户的 IAM 策略或代码规范无法防止其他账户绕过", "qids": [35, 58, 61]}, {"see": "数据驻留（Data Residency）+ 合规不可篡改保留（WORM，如 7/10 年）+ 发现 S3 敏感数据", "find": "Amazon S3 Object Lock（WORM）防篡改 + Amazon Macie 扫描 S3 敏感数据 + AWS CloudTrail 审计", "avoid": "S3 Versioning 只能保留旧版本，无法防止管理员删除（必须用 Object Lock）", "qids": [101, 127]}, {"see": "图片/多模态内容审核 + 文本 PII 检测（非纯 Bedrock 场景）", "find": "Amazon Rekognition（图像审核）+ Amazon Comprehend（PII/毒性检测）+ Bedrock Guardrails 组合", "avoid": "Guardrails 文本过滤器不能替代专业图像识别或批量数据管道 PII 扫描", "qids": [14, 24, 36]}]}, {"series": "agents", "seriesName": "三、Agents 代理、MCP 与工作流编排", "rules": [{"see": "复杂任务需要多个专长子代理协作，按用户意图自动分发且隔离知识库", "find": "Multi-agent Architecture：Supervisor Agent（主管代理）+ 多个 Collaborator Agents（协作代理）+ 各自独立 Knowledge Base", "avoid": "把所有业务文档塞进单个庞大知识库会导致检索串台和权限泄漏", "qids": [17]}, {"see": "代理需要自动调用内部 API/执行业务动作 + 追踪每一步推理过程", "find": "Amazon Bedrock Agents + Action Groups（操作组）+ Trace Events（Bedrock Agents Trace）", "avoid": "不要自己从零写循环解析工具调用 JSON", "qids": [19, 80]}, {"see": "开放标准协议让外部/内部 AI 客户端安全接入工具与上下文（MCP）", "find": "Model Context Protocol (MCP) + Streamable HTTP Transport + Amazon API Gateway HTTP API + Amazon Cognito (OAuth 2.1)", "avoid": "面向第三方合作伙伴时避免强制使用自定义 IAM SigV4 签名传输", "qids": [7, 83, 97]}, {"see": "工作流中需要「人工审批/人工介入（Human-in-the-Loop）」暂停等待几天再继续", "find": "AWS Step Functions Standard Workflows + Wait for Callback（waitForTaskToken）+ 审批后回调 SendTaskSuccess API（或文档审核用 Amazon A2I）", "avoid": "Lambda 最长只跑 15 分钟，Express Workflows 最长 5 分钟，都不能长时间等待人工审批", "qids": [15, 56, 72, 85]}, {"see": "Step Functions 传递大文档/长文本报错（超过 256 KB 载荷限制）", "find": "Claim-check Pattern（认领检查模式）：大载荷存 Amazon S3，状态间只传 S3 URI + ResultPath / ResultSelector", "avoid": "不要直接把完整文档或大 JSON 放进 Step Functions 状态输入输出", "qids": [92]}, {"see": "多步并行加速 / 失败自动重试与优雅降级 / 熔断保护", "find": "Step Functions Parallel State / Map State（并行）+ Retry & Catch（优雅降级）+ DynamoDB 记录错误率实现 Circuit Breaker（熔断器）", "avoid": "串行调用会累加延迟；无熔断器会在下游故障时引发雪崩", "qids": [49, 69, 82, 110, 123]}, {"see": "高并发异步削峰 + 简单任务用小模型、复杂任务升级大模型（Model Cascading）", "find": "Amazon SQS 解耦 + AWS Fargate / Lambda 异步处理 + Model Cascading（模型级联）", "avoid": "同步阻塞调用会在流量高峰时直接超时失败", "qids": [87]}]}, {"series": "eval", "seriesName": "四、模型评估、幻觉检测与 CI/CD", "rules": [{"see": "大规模自动评估主观质量/幻觉/语义漂移/RAG 相关性，且最少人工工作量", "find": "Amazon Bedrock Model Evaluation / RAG Evaluation Jobs + LLM-as-a-Judge（JSONL 放 S3，配 CORS 与 IAM 服务角色）", "avoid": "不要全靠人工逐条肉眼审核数千条输出", "qids": [13, 15, 42, 51, 81, 104, 109, 125]}, {"see": "检测模型输出「公平性与偏差（Fairness & Bias）」，最少自定义开发", "find": "Amazon SageMaker Clarify + 发布指标到 Amazon CloudWatch + CloudWatch Alarms", "avoid": "Bedrock 评估侧重准确率/鲁棒性/毒性，专业统计偏差分析认准 SageMaker Clarify", "qids": [120]}, {"see": "Bedrock 评估作业报 AccessDenied 权限错误", "find": "检查 IAM Service Role 的 Trust Policy（信任策略）是否允许服务主体 bedrock.amazonaws.com 扮演（AssumeRole）", "avoid": "只看权限策略（Permission Policy）往往漏掉信任策略（Trust Policy）", "qids": [70]}, {"see": "多环境（Dev/Prod）部署 + 轻松切换模型 + 零人工干预自动晋级（Zero-touch Promotion）", "find": "单 AWS CDK 应用 + 单 AWS CodePipeline 多阶段（Stages）+ FoundationModel.fromFoundationModelId() + 自动评估作为质量门禁（Quality Gate）", "avoid": "不要为每个环境维护多套重复代码库或手动修改生产代码", "qids": [5, 13, 93, 99]}, {"see": "模型安全灰度发布、异常自动回滚 / 代码合入自动触发重训练 / 基础设施合规门禁", "find": "Canary Deployment（金丝雀发布 + Step Functions/EventBridge 自动回滚）；自动重训练 → EventBridge + SageMaker Pipelines；模板合规校验 → CloudFormation Guard（Policy as Code）", "avoid": "不要一次性全量切换生产流量", "qids": [22, 59, 84]}]}, {"series": "perf", "seriesName": "五、低延迟、流式响应与吞吐扩展", "rules": [{"see": "需要「稳定的高吞吐 / 亚秒级峰值性能保障」（非偶发突发）", "find": "Amazon Bedrock Provisioned Throughput（预置吞吐量），调用时把 modelId 替换为 CreateProvisionedModelThroughput 返回的 Provisioned Model ARN", "avoid": "On-Demand 按需模式高峰期可能被限流（Throttling）", "qids": [6, 79, 107, 114]}, {"see": "解决单区域限流（InvocationThrottles）+ 同时必须满足「数据驻留/地理合规（如欧盟/美国境内）」", "find": "Cross-Region Inference Profiles（CRIS 地理限定跨区域推理配置文件，如 eu.* / us.* 前缀）+ SCP 限制允许区域", "avoid": "Global Inference Profile 会路由到全球区域，违反区域数据驻留要求", "qids": [18, 21, 52, 54, 64, 131]}, {"see": "降低首字延迟（TTFT / TTFB）/ 实时语音转文字边说边出建议（< 1 秒）/ 双向流", "find": "InvokeModelWithResponseStream / ConverseStream + API Gateway WebSocket API（双向流）或 REST API Lambda Response Streaming；语音用 Amazon Transcribe Streaming（开启 Partial Results）", "avoid": "API Gateway HTTP API 不支持 Lambda Response Streaming；Transcribe 批处理延迟太高", "qids": [11, 47, 73, 91, 135]}, {"see": "多语言（Python + JS）/ 多环境（Lambda + EKS）统一接口 + 多轮对话上下文", "find": "Amazon Bedrock Converse API + IAM Roles + 在请求 messages 数组中传入历史消息", "avoid": "不要用底层 InvokeModel API 为每个模型/语言手写不同 I/O 格式包装", "qids": [2]}, {"see": "高峰期 API 瞬态超时/限流 + 流式中断续传", "find": "Adaptive Retry Strategy（带抖动的指数退避 Exponential Backoff with Jitter + Circuit Breaker 熔断器）+ 流式分块缓冲续传", "avoid": "固定间隔重试会引发“惊群效应（Thundering Herd）”打垮服务", "qids": [3, 25]}, {"see": "海量离线文档处理不要求实时 / 本地机房或边缘超低延迟（< 100ms）+ 数据不出本地", "find": "离线大批量降本 → Bedrock Batch Inference（批量推理，约省 50%）；本地/边缘超低延迟 → AWS Outposts / AWS Wavelength / Amazon SageMaker Neo", "avoid": "离线大批量任务不要买昂贵的预置吞吐量或逐条同步调用", "qids": [21, 65, 114]}]}, {"series": "prompt", "seriesName": "六、Prompt 提示工程、管理与动态路由", "rules": [{"see": "简单问题走小模型省钱、复杂问题走大模型保质，且「最少实施工作量」", "find": "Amazon Bedrock Intelligent Prompt Routing（智能提示路由）", "avoid": "不要自己训练一个分类器来判断问题难易度", "qids": [130]}, {"see": "大量重复的长系统提示/长上下文，要同时「降延迟 + 省 Token 费用」", "find": "Prompt Caching（提示缓存）+ Latency-Optimized Inference（延迟优化推理）", "avoid": "每次请求把几万 Token 的固定背景重新完整计费计算", "qids": [31]}, {"see": "不重新部署代码就能动态切换模型/参数、做 A/B 测试、校验配置防出错并自动回滚", "find": "AWS AppConfig（Feature Flags 功能标志 + JSON Schema Validation + AppConfig Agent Lambda Extension + Linear/Canary 自动回滚）", "avoid": "环境变量或硬编码改一次就要重新打包发布", "qids": [62, 63, 95, 134]}, {"see": "提示词版本管理、参数化变量、多变体对比测试", "find": "Amazon Bedrock Prompt Management（提示管理：Prompt Variants + 版本控制 + 参数化变量）+ Bedrock Flows", "avoid": "不要把 Prompt 散落在各处业务代码里手动维护", "qids": [30, 38, 100]}, {"see": "提升推理严谨度/防幻觉 / 强约束输出格式 / Text-to-SQL 防注入", "find": "逐步推理防幻觉 → Zero-Shot Chain-of-Thought (CoT) + RAG；格式强约束 → Output Indicators / Few-shot；Text-to-SQL 安全 → SQL Parsing Library 校验 + RDS Data API（只读最小权限）", "avoid": "绝对不能把模型生成的 SQL 直接用高权限账号裸跑在生产库上", "qids": [9, 32, 116, 129]}]}, {"series": "obs", "seriesName": "七、可观察性、监控告警与成本优化", "rules": [{"see": "监控 Bedrock Token 消耗趋势、按业务线/应用归属统计、超阈值告警，最小运维开销", "find": "Amazon CloudWatch 自定义仪表板（原生 InputTokenCount/OutputTokenCount 指标 + CloudWatch Alarms）+ CloudWatch Logs Insights 分析 Bedrock Model Invocation Logging", "avoid": "不要为了监控 Token 专门搭 EventBridge + Firehose + OpenSearch 整套重管道", "qids": [1, 76]}, {"see": "自动发现指标异常波动（无需人工手调静态阈值）/ 减少告警噪音（多条件组合告警）", "find": "CloudWatch Anomaly Detection（动态基线异常检测）+ CloudWatch Composite Alarms（复合告警）+ Embedded Metric Format (EMF)", "avoid": "静态固定阈值在业务早晚高峰波动时会疯狂误报", "qids": [53, 66, 76, 106]}, {"see": "追踪多步代理/微服务调用链延迟与瓶颈，且「无需自定义埋点代码」", "find": "Amazon Bedrock AgentCore Observability + AWS X-Ray（分布式链路追踪 + X-Ray Annotations）+ CloudWatch", "avoid": "不要在每个函数里手动打时间戳日志再自己拼凑调用链", "qids": [25, 86]}, {"see": "在调用前精确预估 Token 成本、按租户/部门做成本分摊与主动预警", "find": "Model-Specific Tokenizer（模型专用分词器）+ DynamoDB 统计配额 + CloudWatch 主动告警", "avoid": "按字符数粗略估算 Token 在中英文混排和不同模型间误差极大", "qids": [68]}]}, {"series": "data", "seriesName": "八、数据治理、多模态处理与权限网络", "rules": [{"see": "数据湖按业务单元/区域做「列级访问控制（Column-Level Access）」与跨账户精细授权", "find": "AWS Lake Formation + LF-TBAC（基于 LF-Tag 的标签访问控制）+ AWS CloudTrail 审计", "avoid": "仅靠 S3 Bucket Policy 无法控制表内“列级”权限", "qids": [57, 115, 122]}, {"see": "跨账户调用时必须保留「原始用户身份上下文」用于审计追溯", "find": "AWS STS AssumeRole + Session Tags（会话标签传递用户身份）+ Cross-Account IAM Role", "avoid": "共用一个无标签的固定服务角色会导致 CloudTrail 里分不清是谁触发的", "qids": [96]}, {"see": "所有 Bedrock API 流量「绝不经过公网」+ 企业身份联邦登录", "find": "Interface VPC Endpoint（AWS PrivateLink）访问 Amazon Bedrock Runtime + SAML Federation（如 Entra ID / IAM Identity Center）", "avoid": "NAT Gateway 仍需走公网出口，不符合私网合规要求", "qids": [57, 121]}, {"see": "S3 文档元数据框架（时间戳 + 领域分类 + 作者信息）供 FM 无需读全文即可理解上下文", "find": "时间戳 → S3 System-defined Metadata；分类 → S3 Object Tagging；作者 → S3 User-defined Metadata", "avoid": "S3 Object Lock / Inventory / Access Point 都不是用来存检索业务元数据的", "qids": [4]}, {"see": "多模态文件（PDF/表格/音频/视频）自动抽取结构化数据，或数据血缘与质量治理", "find": "多模态自动抽取 → Amazon Bedrock Data Automation (BDA) / Textract / Transcribe；数据目录、血缘与质量校验 → AWS Glue Crawler + Glue Data Catalog + Glue Data Quality", "avoid": "不要自建开源 OCR 集群去运维多模态解析", "qids": [28, 71, 89, 102]}, {"see": "企业内部代码库辅助开发（不改项目代码）或 ISV 接入客户企业知识索引", "find": "代码库微调辅助 → Amazon Q Developer Pro + Customizations；ISV 接入客户数据 → Amazon Q Business Index + Data Accessor", "avoid": "不要把客户私密数据复制到自己账户再重建索引", "qids": [29, 132]}]}];
 
 // Ensure strict ascending order 1 -> 136
 QUESTIONS.sort((a, b) => a.id - b.id);
@@ -882,7 +1009,8 @@ function formatRich(str, tokens) {
 
 function getCurrentVisibleQid() {
   const topbar = document.getElementById('topbar');
-  const offset = (topbar ? topbar.getBoundingClientRect().height : 0) + 16;
+  const barH = (topbar && !topbar.classList.contains('collapsed')) ? topbar.getBoundingClientRect().height : 0;
+  const offset = barH + 16;
   const cards = document.querySelectorAll('.q-card');
   let bestId = null;
   let bestDist = Infinity;
@@ -904,7 +1032,8 @@ function getCurrentVisibleQid() {
 function scrollToElement(el, flash = false, instant = false) {
   if (!el) return;
   const topbar = document.getElementById('topbar');
-  const offset = (topbar ? topbar.getBoundingClientRect().height : 0) + 12;
+  const barH = (topbar && !topbar.classList.contains('collapsed')) ? topbar.getBoundingClientRect().height : 0;
+  const offset = barH + 12;
   const targetY = window.scrollY + el.getBoundingClientRect().top - offset;
   window.scrollTo({
     top: Math.max(0, targetY),
@@ -1349,6 +1478,59 @@ document.getElementById('toggleAllExpBtn').addEventListener('click', () => {
   renderList(anchorQid);
 });
 
+
+// Cheatsheet modal
+const csModal = document.getElementById('cheatsheetModal');
+const csSearch = document.getElementById('csSearch');
+const csBody = document.getElementById('csBody');
+
+function renderCheatsheet(q = '') {
+  const kw = q.trim().toLowerCase();
+  const tokens = kw ? kw.split(/\s+/).filter(Boolean) : [];
+  let htmlOut = '';
+  CHEATSHEET.forEach(group => {
+    const matched = group.rules.filter(r => {
+      if (!tokens.length) return true;
+      const hay = (group.seriesName + ' ' + r.see + ' ' + r.find + ' ' + r.avoid + ' ' + r.qids.map(n => '#' + n).join(' ')).toLowerCase();
+      return tokens.every(t => hay.includes(t));
+    });
+    if (!matched.length) return;
+    htmlOut += `<div>
+      <div class="cs-group-title">${escapeHtml(group.seriesName)}（${matched.length} 条）</div>
+      <div class="cs-rules">
+        ${matched.map(r => `<div class="cs-rule">
+          <div class="cs-row"><span class="cs-badge see">题目看到</span><div>${formatRich(r.see, tokens)}</div></div>
+          <div class="cs-row"><span class="cs-badge find">选项找</span><div><strong>${formatRich(r.find, tokens)}</strong></div></div>
+          <div class="cs-row"><span class="cs-badge avoid">避坑</span><div style="color:var(--muted);">${formatRich(r.avoid, tokens)}</div></div>
+          <div class="cs-qids">
+            <span style="font-size:12px;color:var(--muted);">对应真题（点击直达）：</span>
+            ${r.qids.map(id => `<button class="cs-qid-btn" data-jump-qid="${id}">第 ${id} 题</button>`).join('')}
+          </div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  });
+  csBody.innerHTML = htmlOut || '<div style="text-align:center;color:var(--muted);padding:32px;">没有匹配的速记条，换个关键词试试。</div>';
+}
+
+document.getElementById('cheatsheetBtn').addEventListener('click', () => {
+  csModal.classList.add('open');
+  csSearch.value = '';
+  renderCheatsheet('');
+  setTimeout(() => csSearch.focus(), 50);
+});
+document.getElementById('closeCheatsheet').addEventListener('click', () => csModal.classList.remove('open'));
+csModal.addEventListener('click', e => { if (e.target === csModal) csModal.classList.remove('open'); });
+csSearch.addEventListener('input', () => renderCheatsheet(csSearch.value));
+csBody.addEventListener('click', e => {
+  const btn = e.target.closest('[data-jump-qid]');
+  if (!btn) return;
+  const num = parseInt(btn.dataset.jumpQid, 10);
+  csModal.classList.remove('open');
+  jumpInput.value = String(num);
+  jumpToQuestion();
+});
+
 // Glossary modal
 const modal = document.getElementById('glossaryModal');
 const glossSearch = document.getElementById('glossSearch');
@@ -1385,11 +1567,14 @@ glossBody.addEventListener('click', e => {
 
 // Keyboard shortcuts
 document.addEventListener('keydown', e => {
-  if (e.key === '/' && document.activeElement !== searchInput && document.activeElement !== jumpInput && !modal.classList.contains('open')) {
+  if (e.key === '/' && document.activeElement !== searchInput && document.activeElement !== jumpInput && !modal.classList.contains('open') && !csModal.classList.contains('open')) {
     e.preventDefault();
+    setBarCollapsed(false);
     searchInput.focus();
   } else if (e.key === 'Escape') {
-    if (modal.classList.contains('open')) {
+    if (csModal.classList.contains('open')) {
+      csModal.classList.remove('open');
+    } else if (modal.classList.contains('open')) {
       modal.classList.remove('open');
     } else if (searchQuery) {
       setSearch('');
@@ -1403,6 +1588,31 @@ window.addEventListener('scroll', () => {
   backTop.classList.toggle('show', window.scrollY > 400);
 });
 backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+
+// Collapsible topbar toggle
+const BAR_KEY = 'aws_genai_136_bar_collapsed_v1';
+const topbarEl = document.getElementById('topbar');
+const collapseBarBtn = document.getElementById('collapseBarBtn');
+const expandBarBtn = document.getElementById('expandBarBtn');
+
+function setBarCollapsed(collapsed) {
+  const anchorQid = getCurrentVisibleQid();
+  topbarEl.classList.toggle('collapsed', collapsed);
+  expandBarBtn.classList.toggle('show', collapsed);
+  localStorage.setItem(BAR_KEY, collapsed ? '1' : '0');
+  if (anchorQid) {
+    requestAnimationFrame(() => scrollToQid(anchorQid, false, true));
+  }
+}
+
+collapseBarBtn.addEventListener('click', () => setBarCollapsed(true));
+expandBarBtn.addEventListener('click', () => setBarCollapsed(false));
+
+if (localStorage.getItem(BAR_KEY) === '1') {
+  topbarEl.classList.add('collapsed');
+  expandBarBtn.classList.add('show');
+}
 
 // Initial render
 updateCounts();
